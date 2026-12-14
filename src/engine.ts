@@ -215,6 +215,40 @@ const COLORS: Record<string, string> = {
   slate: "grey",
 };
 
+/* ---------- gibberish ---------- */
+
+/** "qwertyuiop", "asdfghjkl", "zxcvbnm": four keys in a row on a keyboard. */
+const KEYBOARD_ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+
+/** Real words that do have long consonant runs. */
+const ROUGH_WORDS = new Set(["strengths", "lengths", "angsts", "twelfths", "hundredths"]);
+
+function onKeyboardRun(word: string): boolean {
+  return KEYBOARD_ROWS.some((row) => {
+    for (let i = 0; i + 4 <= word.length; i++) {
+      if (row.includes(word.slice(i, i + 4))) return true;
+    }
+    return false;
+  });
+}
+
+/**
+ * True when a word is typing, not an answer: no vowel, the same letter three
+ * times, five consonants in a row, or four keys in a row on the keyboard.
+ */
+function gibberish(input: string): boolean {
+  const words = input.split(" ").filter(Boolean);
+  if (!words.length) return true;
+  return words.some((word) => {
+    const letters = word.replace(/[^a-z]/g, "");
+    if (letters.length < 3) return false;
+    if (!/[aeiouy]/.test(letters)) return true;
+    if (/(.)\1\1/.test(letters)) return true;
+    if (!ROUGH_WORDS.has(letters) && /[^aeiouy]{5,}/.test(letters)) return true;
+    return onKeyboardRun(letters);
+  });
+}
+
 function colorOf(input: string): { word: string; color: string } | null {
   for (const word of input.split(" ")) {
     const color = COLORS[word];
@@ -285,9 +319,13 @@ export function gradeAnswer(prompt: Prompt, raw: string, seed: number): Graded {
     }
   }
 
-  /* 3. no answer at all */
+  /* 3. no answer at all, or a word that is only typing */
   if (input.length < 2 || NON_ANSWERS.has(input) || /^\d+$/.test(input)) {
     return wrong("That is not an answer. The water takes the metre back.");
+  }
+
+  if (gibberish(input)) {
+    return wrong(`“${shown}” is not a word. The school does not write it down.`);
   }
 
   /* 4. valid words the ledger does not hold yet */
