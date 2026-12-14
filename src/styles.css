@@ -1100,6 +1100,87 @@ img {
   color: rgba(127, 163, 181, 0.9);
 }
 
+.practice-tag {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 3px 8px;
+  border: 1px solid rgba(246, 176, 47, 0.35);
+  border-radius: 999px;
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  color: var(--amber);
+  vertical-align: middle;
+}
+
+.itmeet {
+  display: block;
+  margin-top: 30px;
+  padding: 16px 18px;
+  border: 1px solid rgba(75, 227, 198, 0.26);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(75, 227, 198, 0.09), rgba(63, 147, 214, 0.05));
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.itmeet:hover {
+  transform: translateY(-2px);
+  border-color: rgba(75, 227, 198, 0.5);
+}
+
+.itmeet-eyebrow {
+  display: block;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.itmeet-title {
+  display: block;
+  margin-top: 7px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ice);
+}
+
+.itmeet-copy {
+  display: block;
+  margin-top: 7px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: rgba(223, 246, 255, 0.6);
+}
+
+.itmeet-url {
+  display: block;
+  margin-top: 11px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: rgba(127, 163, 181, 0.85);
+}
+
+.foot {
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+.foot-link {
+  text-decoration: none;
+  border-bottom: 1px solid rgba(223, 246, 255, 0.16);
+  padding-bottom: 1px;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.foot-link:hover {
+  color: var(--teal);
+  border-color: rgba(75, 227, 198, 0.5);
+}
+
 .result-art {
   position: relative;
   display: grid;

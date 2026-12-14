@@ -49,15 +49,50 @@ function rng(seed: number) {
   };
 }
 
+const DAY_MS = 86_400_000;
+
+function dayIndex(key: string): number {
+  const [y, m, d] = key.split("-").map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - EPOCH) / DAY_MS);
+}
+
+function shuffle<T>(list: T[], random: () => number): T[] {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+/** Prompts already used in the last two dives. Today never repeats them. */
+const RECENT_DIVES = 2;
+
+/**
+ * One dive per day, built in order from day 0, so each day can look back at the
+ * two dives before it. A prompt that appeared in the last two dives is taken out
+ * of today's pool, so no prompt comes back within three dives.
+ */
+const SERIES: Prompt[][] = [];
+
+function seriesFor(day: number): Prompt[] {
+  if (day < 0) {
+    const random = rng(hash(`penguin-dive:day:${day}`));
+    return shuffle([...PROMPT_POOL], random).slice(0, ROUNDS);
+  }
+  while (SERIES.length <= day) {
+    const d = SERIES.length;
+    const random = rng(hash(`penguin-dive:day:${d}`));
+    const recent = new Set(SERIES.slice(-RECENT_DIVES).flat().map((p) => p.id));
+    let pool = PROMPT_POOL.filter((p) => !recent.has(p.id));
+    if (pool.length < ROUNDS) pool = [...PROMPT_POOL];
+    SERIES.push(shuffle(pool, random).slice(0, ROUNDS));
+  }
+  return SERIES[day];
+}
+
 /** Same seven prompts for everyone, every dive of the day. */
 export function dailyPrompts(key = todayKey()): Prompt[] {
-  const random = rng(hash(`penguin-dive:${key}`));
-  const pool = [...PROMPT_POOL];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, ROUNDS);
+  return seriesFor(dayIndex(key));
 }
 
 /* ---------- answer matching ---------- */

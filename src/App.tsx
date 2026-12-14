@@ -32,6 +32,8 @@ type Feedback = Graded & { answer: string; timedOut: boolean; skipped: boolean }
 
 type SubmitMode = "answer" | "timeout" | "skip";
 
+const ITMEET_URL = "https://itmeet.kucc.ku.edu.np/";
+
 const KIND: Record<Tier | "unlogged" | "trap", string> = {
   3: "said by the whole school",
   2: "clever",
@@ -172,6 +174,8 @@ export default function App() {
   const [timeLeft, setTimeLeft] = useState(ROUND_MS);
   const [frozen, setFrozen] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [practice, setPractice] = useState(false);
+  const [practiceResult, setPracticeResult] = useState<SavedDive | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -239,11 +243,14 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [rulesOpen]);
 
+  const shownResult = practiceResult ?? saved;
   const depth =
-    screen === "result" && saved ? saved.score : depthOf(answers);
+    screen === "result" && shownResult ? shownResult.score : depthOf(answers);
   const zone = zoneFor(shownDepth);
 
-  function begin() {
+  function begin(again = false) {
+    setPractice(again);
+    setPracticeResult(null);
     setScreen("play");
     setIndex(0);
     setAnswers([]);
@@ -267,8 +274,12 @@ export default function App() {
         score: total,
         answers: finalAnswers,
       };
-      saveDive(record);
-      setSaved(record);
+      if (practice) {
+        setPracticeResult(record);
+      } else {
+        saveDive(record);
+        setSaved(record);
+      }
       setFeedback(null);
       setScreen("result");
       return;
@@ -280,6 +291,13 @@ export default function App() {
     setEntry("");
   }
 
+  function backToReal() {
+    setPractice(false);
+    setPracticeResult(null);
+    setSaved(loadDive(today));
+    setScreen("result");
+  }
+
   function freeze() {
     if (frozen || feedback) return;
     setFrozen(true);
@@ -287,9 +305,9 @@ export default function App() {
   }
 
   async function copy() {
-    if (!saved) return;
+    if (!shownResult) return;
     try {
-      await navigator.clipboard.writeText(shareText(saved));
+      await navigator.clipboard.writeText(shareText(shownResult));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
@@ -343,7 +361,7 @@ export default function App() {
                 obvious ones float.
               </p>
               <div className="hero-actions">
-                <button className="cta" onClick={begin}>
+                <button className="cta" onClick={() => begin()}>
                   <span aria-hidden="true">▼</span> Begin the dive
                   <span aria-hidden="true">▼</span>
                 </button>
@@ -502,36 +520,37 @@ export default function App() {
         </main>
       )}
 
-      {screen === "result" && saved && (
+      {screen === "result" && shownResult && (
         <main className="stage stage--result">
           <section className="result">
             <p className="eyebrow">
-              dive #{saved.dive} · {formatDate(saved.date)}
+              dive #{shownResult.dive} · {formatDate(shownResult.date)}
+              {practice && <span className="practice-tag">practice · not saved</span>}
             </p>
             <p className="result-lead">you reached</p>
             <p className="result-depth">
-              <span>{saved.score}</span>
+              <span>{shownResult.score}</span>
               <small>m</small>
             </p>
-            <h2 className="result-zone">{zoneFor(saved.score).name}</h2>
-            <p className="result-copy">{zoneFor(saved.score).copy}</p>
+            <h2 className="result-zone">{zoneFor(shownResult.score).name}</h2>
+            <p className="result-copy">{zoneFor(shownResult.score).copy}</p>
             <p className="result-stats">
               <span className="stat-rare">
-                {saved.answers.filter((a) => a.points >= 100).length} rare
+                {shownResult.answers.filter((a) => a.points >= 100).length} rare
               </span>
               <span>
-                {saved.answers.filter((a) => a.points === 70).length} clever
+                {shownResult.answers.filter((a) => a.points === 70).length} clever
               </span>
               <span>
-                {saved.answers.filter((a) => a.points === 40).length} obvious
+                {shownResult.answers.filter((a) => a.points === 40).length} obvious
               </span>
               <span>
-                {saved.answers.filter((a) => a.points === 0).length} misfires
+                {shownResult.answers.filter((a) => a.points === 0).length} misfires
               </span>
             </p>
 
             <ol className="recap">
-              {saved.answers.map((a, i) => (
+              {shownResult.answers.map((a, i) => (
                 <li key={i} className="recap-row">
                   <span className="recap-no">{String(i + 1).padStart(2, "0")}</span>
                   <span className="recap-q">{a.prompt}</span>
@@ -549,14 +568,46 @@ export default function App() {
               <button className="cta cta--small" onClick={copy}>
                 {copied ? "copied ✓" : "copy your result"}
               </button>
+              {practice ? (
+                <button className="link-btn" onClick={backToReal}>
+                  back to your real result
+                </button>
+              ) : (
+                <button className="link-btn" onClick={() => begin(true)}>
+                  dive today again (practice)
+                </button>
+              )}
               <button className="link-btn" onClick={() => setRulesOpen(true)}>
                 how to play
               </button>
             </div>
 
+            <a
+              className="itmeet"
+              href={ITMEET_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className="itmeet-eyebrow">you did great today</span>
+              <span className="itmeet-title">
+                See if your rarest answer holds up at IT Meet ↗
+              </span>
+              <span className="itmeet-copy">
+                IT Meet is the national tech festival of Kathmandu University
+                Computer Club: hackfest, gaming, project expo. Copy your result,
+                compare depth with the crowd, and see what is on this year.
+              </span>
+              <span className="itmeet-url">itmeet.kucc.ku.edu.np</span>
+            </a>
+
             <p className="hero-meta dim">
-              one dive a day · come back tomorrow for dive #{saved.dive + 1} ·{" "}
-              {gamesPlayed() > 1 ? `${gamesPlayed()} dives logged on this device` : "first dive logged"}
+              {practice
+                ? "practice does not count · the daily dive stays one a day"
+                : `one dive a day · come back tomorrow for dive #${shownResult.dive + 1} · ${
+                    gamesPlayed() > 1
+                      ? `${gamesPlayed()} dives logged on this device`
+                      : "first dive logged"
+                  }`}
             </p>
           </section>
 
@@ -570,6 +621,14 @@ export default function App() {
       <footer className="foot">
         <span>❄ penguin dive · a daily game</span>
         <span className="foot-dim">700 m is the trench floor. Nobody has touched it.</span>
+        <a
+          className="foot-dim foot-link"
+          href={ITMEET_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          presented for IT Meet ↗
+        </a>
       </footer>
 
       {rulesOpen && (
